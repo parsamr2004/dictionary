@@ -2,38 +2,70 @@
 import { useState } from "react";
 import type { VideoData } from "../types/video.model";
 
+type DmItem = {
+  id?: string;
+  title?: string;
+  thumbnail_url?: string;
+  embed_url?: string;
+  url?: string;
+};
+
 export default function useVideo() {
   const [video, setVideo] = useState<VideoData | null>(null);
   const [loadingVideo, setLoadingVideo] = useState(false);
 
   async function fetchVideo(raw: string) {
-    const q = raw.trim();
+    const q = raw?.toString().trim();
     if (!q) return;
 
     setLoadingVideo(true);
     try {
-      const url =
-        "https://api.dailymotion.com/videos?" +
-        new URLSearchParams({
-          search: q + " pronunciation",
-          fields: "id,title,thumbnail_url,embed_url",
-          limit: "1",
-        });
+      const params = new URLSearchParams({
+        search: q + " pronunciation",
+        fields: "id,title,thumbnail_url,embed_url,url",
+        limit: "1",
+      });
+
+      const url = `https://api.dailymotion.com/videos?${params.toString()}`;
 
       const res = await fetch(url);
-      if (!res.ok) throw new Error("Failed to fetch video");
+      if (!res.ok) {
+        throw new Error("DM error");
+      }
 
-      const data = await res.json();
-      const item = data?.list?.[0];
+      const data = await res.json().catch(() => null);
+      const item: DmItem | undefined = data?.list?.[0];
 
-      setVideo(
-        item
-          ? { id: item.id, title: item.title, embedUrl: item.embed_url }
-          : null
-      );
+      if (item && item.id) {
+        const embedUrl =
+          item.embed_url ||
+          `https://www.dailymotion.com/embed/video/${encodeURIComponent(item.id)}`;
+
+        setVideo({
+          id: item.id,
+          title: item.title ?? "Untitled video",
+          embedUrl,
+        });
+        return;
+      }
+
+      setVideo({
+        id: "yt-search",
+        title: `YouTube results for: ${q}`,
+        embedUrl: `https://www.youtube.com/embed?listType=search&list=${encodeURIComponent(
+          q + " pronunciation"
+        )}`,
+      });
     } catch (e) {
       console.error("Video fetch error:", e);
-      setVideo(null);
+
+      setVideo({
+        id: "yt-search",
+        title: `YouTube results for: ${q}`,
+        embedUrl: `https://www.youtube.com/embed?listType=search&list=${encodeURIComponent(
+          q + " pronunciation"
+        )}`,
+      });
     } finally {
       setLoadingVideo(false);
     }
@@ -46,3 +78,4 @@ export default function useVideo() {
 
   return { video, loadingVideo, fetchVideo, resetVideo };
 }
+

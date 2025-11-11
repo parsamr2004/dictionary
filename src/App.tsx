@@ -151,7 +151,7 @@ export default function App() {
         </p>
       )}
 
-      <div className="flex justify-start mt-6">
+      <div className="flex justify-start my-6">
         <button
           onClick={() => fetchVideo(word)}
           disabled={!word.trim() || loadingVideo}
@@ -160,7 +160,7 @@ export default function App() {
             "bg-sky-600 text-white hover:bg-sky-700",
             "disabled:opacity-50 disabled:cursor-not-allowed",
             "focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/70",
-            "transition-colors",
+            "transition-colors cursor-pointer",
           ].join(" ")}
         >
           {loadingVideo ? "Loading video…" : "🎬 Show related video"}

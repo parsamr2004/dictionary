@@ -2,20 +2,43 @@ type Props = {
   video: { id: string; title: string; embedUrl: string } | null;
 };
 
+function toYouTubeEmbed(url: string): string | null {
+  try {
+    const u = new URL(url);
+    const host = u.hostname.replace("www.", "");
+
+    if (host === "youtu.be") {
+      const id = u.pathname.slice(1);
+      return `https://www.youtube.com/embed/${id}`;
+    }
+
+    if (host === "youtube.com" || host === "m.youtube.com") {
+      const id = u.searchParams.get("v");
+      if (id) return `https://www.youtube.com/embed/${id}`;
+    }
+
+    if (url.includes("/embed/")) return url;
+
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 export default function VideoSection({ video }: Props) {
   if (!video) return null;
-  
+
   let src = video.embedUrl;
-  try {
-    const base =
-      typeof window !== "undefined"
-        ? window.location.origin
-        : "https://www.dailymotion.com";
-    const u = new URL(video.embedUrl, base);
+
+  const yt = toYouTubeEmbed(video.embedUrl);
+  if (yt) {
+    const u = new URL(yt);
     u.searchParams.set("autoplay", "0");
     u.searchParams.set("controls", "1");
+    u.searchParams.set("rel", "0");
+    u.searchParams.set("modestbranding", "1");
     src = u.toString();
-  } catch {
+  } else {
     src =
       video.embedUrl +
       (video.embedUrl.includes("?") ? "&" : "?") +
@@ -23,7 +46,7 @@ export default function VideoSection({ video }: Props) {
   }
 
   return (
-    <section className="mt-8 text-zinc-800 dark:text-zinc-200 transition-colors">
+    <section className="my-8 text-zinc-800 dark:text-zinc-200 transition-colors">
       <h4 className="text-lg font-semibold mb-3">{video.title}</h4>
 
       <div
@@ -37,10 +60,9 @@ export default function VideoSection({ video }: Props) {
           src={src}
           title={video.title}
           className="w-full h-full"
-          allow="fullscreen; picture-in-picture"
+          allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
           allowFullScreen
           loading="lazy"
-          referrerPolicy="strict-origin-when-cross-origin"
         />
       </div>
     </section>
